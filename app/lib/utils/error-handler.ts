@@ -1,41 +1,156 @@
-// lib/utils/api-handler.ts
 import { NextResponse } from 'next/server';
-import { ZodError, z } from 'zod';
+import { ZodError } from 'zod';
 import { Prisma } from '@/app/generated/prisma/client';
+import { z } from 'zod';
 
 export function handleApiError(error: unknown) {
-  console.error('API Error:', error); // Log error for debugging
+  // 1. 🔍 Log Error Server Console for Debugging
+  console.error('API Error Handler:', error);
 
-  // 1.  Error from Zod (Validation Failed)
+  // ==================================================
+  // 2. 🛡️ Handle Zod Validation Errors (400 Bad Request)
+  // ==================================================
   if (error instanceof ZodError) {
-    const flattened = z.flattenError(error);
-
     return NextResponse.json(
       {
         error: 'Validation Error',
-        details: flattened, // Provide detailed field errors
+        details: z.flattenError(error),
       },
       { status: 400 },
     );
   }
 
-  // 2. Error from Prisma Client
+  // ==================================================
+  // 3. 🗄️ Handle Prisma Errors (Database)
+  // ==================================================
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    // P2002: Unique Constraint Violation (Duplicate Entry)
-    if (error.code === 'P2002') {
-      const target = (error.meta?.target as string[]) || 'field';
-      return NextResponse.json(
-        { error: `Duplicate entry on: ${target}` },
-        { status: 409 },
-      );
-    }
+    const errorCode = error.code;
+    const meta = error.meta as Record<string, unknown> | undefined;
 
-    // P2025: Record Not Found (not found during update/delete)
-    if (error.code === 'P2025') {
-      return NextResponse.json({ error: 'Record not found' }, { status: 404 });
+    switch (errorCode) {
+      // ------------------------------------------------
+      // 🟡 P2002: Unique Constraint Violation (ข้อมูลซ้ำ)
+      // เช่น: Email ซ้ำ, Slug ซ้ำ
+      // ------------------------------------------------
+      case 'P2002':
+        const target = Array.isArray(meta?.target)
+          ? meta?.target.join(', ')
+          : meta?.target || 'field';
+
+        return NextResponse.json(
+          {
+            error: 'Conflict Error',
+            message: `Unique constraint failed on the: ${target}`,
+            code: errorCode,
+          },
+          { status: 409 }, // 409 Conflict
+        );
+
+      // ------------------------------------------------
+      // 🟡 P2025: Record Not Found 
+      //  update(), delete(), findUniqueOrThrow()
+      // ------------------------------------------------
+      case 'P2025':
+        return NextResponse.json(
+          {
+            error: 'Not Found',
+            message: 'Record to update or delete does not exist.',
+            code: errorCode,
+          },
+          { status: 404 }, // 404 Not Found
+        );
+
+      // ------------------------------------------------
+      // 🟡 P2003: Foreign Key Constraint Failed 
+      // เช่น: ลบ User ไม่ได้เพราะมี Order ค้างอยู่, ใส่ business_id ที่ไม่มีจริง
+      // ------------------------------------------------
+      case 'P2003':
+        const fieldName = meta?.field_name || 'unknown field';
+        return NextResponse.json(
+          {
+            error: 'Foreign Key Violation',
+            message: `Operation failed due to related record constraint: ${fieldName}`,
+            code: errorCode,
+          },
+          { status: 409 }, // 409 Conflict 
+        );
+
+      // ------------------------------------------------
+      // 🟡 P2000: Value too long
+      // ------------------------------------------------
+      case 'P2000':
+        return NextResponse.json(
+          {
+            error: 'Input too long',
+            message: 'The provided value is too long for the column type.',
+            code: errorCode,
+          },
+          { status: 400 },
+        );
+
+      // ------------------------------------------------
+      // 🟡 P2001: Record does not exist 
+      // ------------------------------------------------
+      case 'P2001':
+        return NextResponse.json(
+          {
+            error: 'Not Found',
+            message:
+              'The record searched for in the where condition does not exist.',
+            code: errorCode,
+          },
+          { status: 404 },
+        );
+
+      // ------------------------------------------------
+      // 🟣 Default Case for Other Prisma Code 
+      // ------------------------------------------------
+      default:
+        return NextResponse.json(
+          {
+            error: 'Database Error',
+            message: 'An unexpected database error occurred.',
+            code: errorCode,
+          },
+          { status: 500 },
+        );
     }
   }
 
-  // 3. Error Other (Internal Server Error)
-  return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  // ==================================================
+  // 4. ⚠️ Handle Prisma Validation Errors (wrong code / wrong Type)
+  // ==================================================
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    return NextResponse.json(
+      {
+        error: 'Database Validation Error',
+        message: 'Invalid data format or query structure.',
+      },
+      { status: 400 },
+    );
+  }
+
+  // ==================================================
+  // 5. 🔌 Handle Connection Errors
+  // ==================================================
+  if (error instanceof Prisma.PrismaClientInitializationError) {
+    return NextResponse.json(
+      {
+        error: 'Database Connection Error',
+        message: 'Could not connect to the database server.',
+      },
+      { status: 503 }, // 503 Service Unavailable
+    );
+  }
+
+  // ==================================================
+  // 6. Generic / Unknown Errors (500)
+  // ==================================================
+  return NextResponse.json(
+    {
+      error: 'Internal Server Error',
+      message: 'Something went wrong on the server.',
+    },
+    { status: 500 },
+  );
 }
