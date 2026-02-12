@@ -6,33 +6,68 @@ import { handleApiError } from '@/app/lib/utils/error-handler';
 import { Prisma } from '@/app/generated/prisma/client';
 import { permissionSchema } from '@/app/lib/validators/permission';
 
-// 🟢 GET: List All (Optional Filter by Scope)
+// 🟢 GET: List All with Pagination & Search
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const rawScope = searchParams.get('scope');
 
-    // Validate Query Params (Optional)
+    // 1. Setup Schema
     const scopes = Object.values(PermissionScope) as [string, ...string[]];
+
     const querySchema = z.object({
       scope: z.enum(scopes).optional(),
+      search: z.string().optional(),
+
+      // use z.coerce for string -> number
+      page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(100).default(10),
     });
 
-    const validParams = querySchema.parse({
-      scope: rawScope || undefined,
+    // 2. Validate & Parse
+    const { scope, search, page, limit } = querySchema.parse({
+      scope: searchParams.get('scope') || undefined,
+      search: searchParams.get('search') || undefined,
+      page: searchParams.get('page') || undefined,
+      limit: searchParams.get('limit') || undefined,
     });
 
-    // Build Query
+    // 3. where condition
     const whereCondition: Prisma.PermissionWhereInput = {
-      ...(validParams.scope && { scope: validParams.scope as PermissionScope }),
+      ...(scope && { scope: scope as PermissionScope }),
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { slug: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
     };
 
-    const permissions = await prisma.permission.findMany({
-      where: whereCondition,
-      orderBy: { id: 'asc' },
-    });
+    // 4. Query
+    const [total, permissions] = await prisma.$transaction([
+      prisma.permission.count({ where: whereCondition }),
+      prisma.permission.findMany({
+        where: whereCondition,
+        take: limit,
+        skip: (page - 1) * limit,
+        orderBy: { id: 'asc' },
+      }),
+    ]);
 
-    return NextResponse.json(permissions);
+    // 5. Response with Meta
+    const totalPages = Math.ceil(total / limit);
+
+    return NextResponse.json({
+      data: permissions,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
   } catch (error) {
     return handleApiError(error);
   }
@@ -41,7 +76,6 @@ export async function GET(request: NextRequest) {
 // 🟢 POST: Create Permission
 export async function POST(request: NextRequest) {
   try {
-
     const body = await request.json();
 
     // 1. Validate Body
