@@ -8,7 +8,7 @@ import { z } from 'zod';
 // Helper for Validate ID is number
 const idSchema = z.coerce.number().int().positive();
 
-type RouteContextPermission = RouteContext<'/api/permissions/[id]'>;
+type RouteContextPermission = RouteContext<'/api/backoffice/permissions/[id]'>;
 
 // 🟢 GET: Get Permission by ID
 export async function GET(request: NextRequest, ctx: RouteContextPermission) {
