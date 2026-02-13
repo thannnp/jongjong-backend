@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
       data: {
         name,
         description,
-        // ถ้ามี permissionIds ส่งมา ให้สร้าง relation ทันที
+        // IF permissionIds are sent. Create relation 
         permissions:
           permissionIds && permissionIds.length > 0
             ? {
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
       },
       include: {
         permissions: {
-          include: { permission: true }, // Return permission details กลับไปให้ดูด้วย
+          include: { permission: true }, // Return permission details too
         },
       },
     });

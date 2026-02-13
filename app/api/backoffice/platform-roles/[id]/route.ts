@@ -23,7 +23,6 @@ export async function GET(
     const role = await prisma.platformRole.findUnique({
       where: { id },
       include: {
-        // ดึง permissions ออกมาด้วย และ join ไปเอา detail ของ permission
         permissions: {
           include: { permission: true },
         },
