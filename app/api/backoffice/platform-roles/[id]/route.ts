@@ -118,16 +118,31 @@ export async function DELETE(
 
     const id = idSchema.parse(paramsId);
 
-    // ***** เช็คว่ามี Staff ใช้งานอยู่ไหม (Optional Logic)
-    // ***** ถ้า Schema ไม่ได้ set Cascade delete ที่ Staff -> Role อาจจะ error P2003
+    // 1. Check if any staff are assigned to this role
+    const staffCount = await prisma.platformStaff.count({
+      where: { platformRoleId: id },
+    });
 
+    // 2. If the role is currently in use, abort and return the assigned staff count.
+    if (staffCount > 0) {
+      return NextResponse.json(
+        {
+          error: 'Operation Forbidden',
+          message: `Cannot delete this role because it is currently assigned to ${staffCount} staff member(s). Please reassign them to another role first.`,
+          code: 'ROLE_IN_USE',
+        },
+        { status: 409 }, // 409 Conflict
+      );
+    }
+
+    // 3. Delete Role
     await prisma.platformRole.delete({
       where: { id },
     });
 
     // Note: PlatformRolePermission records will be deleted automatically
     // due to onDelete: Cascade in the schema.
-    
+
     return NextResponse.json({ message: 'Role deleted successfully' });
   } catch (error) {
     return handleApiError(error);
