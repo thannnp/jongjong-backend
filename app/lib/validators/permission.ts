@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { PermissionScope } from '@/app/generated/prisma/enums'; // ปรับ path ตามจริง
+import { PermissionScope } from '@/app/generated/prisma/enums'; 
 
-// แปลง Enum เป็น Tuple สำหรับ Zod
 const scopes = Object.values(PermissionScope) as [string, ...string[]];
 
 export const permissionSchema = z.object({
@@ -17,5 +16,5 @@ export const permissionSchema = z.object({
   description: z.string().optional().nullable(),
 });
 
-// Type สำหรับ Update (ทุก field เป็น optional)
+// Type for Update (all fields optional)
 export const updatePermissionSchema = permissionSchema.partial();

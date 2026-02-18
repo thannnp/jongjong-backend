@@ -19,7 +19,6 @@ datasource db {
 
 enum AuthProvider {
   LINE
-  EMAIL
 }
 
 enum PermissionScope {
@@ -33,15 +32,15 @@ model User {
   passwordHash String?  @map("password_hash")
   fullName     String?  @map("full_name")
   avatarUrl    String?  @map("avatar_url")
-  phone        String?  @map("phone")
+  phone        String?  @unique @map("phone")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   // Relationships
   providers      UserProvider[]
   platformStaffs PlatformStaff[]
-  // ownedBusinesses Business[]      @relation("BusinessOwner")
   // shopStaffs     ShopStaff[]
+  ownedMerchants Merchant[]      @relation("MerchantOwner")
 
   @@map("users")
 }
@@ -66,7 +65,7 @@ model UserProvider {
 // PLATFORM ADMIN
 // ==========================================
 model PlatformRole {
-  id          Int     @id @default(autoincrement())
+  id          Int      @id @default(autoincrement())
   name        String
   description String?
 
@@ -120,4 +119,50 @@ model PlatformRolePermission {
   @@id([platformRoleId, permissionId]) // Composite Key
   @@index([permissionId])
   @@map("platform_role_permissions")
+}
+
+// ==========================================
+// Merchants & Branches
+// ==========================================
+
+enum MerchantStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+model Merchant {
+  id          String         @id @default(uuid()) @db.Uuid
+  ownerUserId String         @map("owner_user_id") @db.Uuid
+  name        String
+  taxId       String?        @map("tax_id")
+  logoUrl     String?        @map("logo_url")
+  status      MerchantStatus @default(PENDING)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  // 🔗 Relationships
+  owner    User     @relation("MerchantOwner", fields: [ownerUserId], references: [id])
+  branches Branch[]
+
+  @@map("merchants")
+}
+
+model Branch {
+  id              String   @id @default(uuid()) @db.Uuid
+  merchantId      String   @map("merchant_id") @db.Uuid // FK to Merchant
+  code            String
+  name            String
+  locationAddress String?  @map("location_address") @db.Text
+  phoneContact    String?  @map("phone_contact")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relationships
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, code])
+  @@index([merchantId])
+  @@map("branches")
 }

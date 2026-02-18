@@ -106,13 +106,13 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 5. Format Roles to return only permission slugs
-    const formattedRoles = [newRole].map((role) => ({
-      ...role,
-      permissions: role.permissions.map((p) => p.permission.slug),
-    }));
+    // 5. Format Role to return only permission slugs
+    const formattedRole = {
+      ...newRole,
+      permissions: newRole.permissions.map((p) => p.permission.slug),
+    };
 
-    return NextResponse.json(formattedRoles, { status: 201 });
+    return NextResponse.json(formattedRole, { status: 201 });
   } catch (error) {
     return handleApiError(error);
   }

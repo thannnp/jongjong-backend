@@ -1,8 +1,10 @@
-import { PermissionScope, AuthProvider } from '../app/generated/prisma/client';
+import { PermissionScope } from '../app/generated/prisma/client';
 
 import { prisma } from '../app/lib/db/client';
 
-import * as bcrypt from 'bcrypt';
+import { saltRounds } from '@/app/lib/utils/salt-rounds';
+
+import { hash } from 'bcrypt';
 
 async function main() {
   console.log('🌱 Starting seed...');
@@ -91,7 +93,7 @@ async function main() {
 
   const email = 'super_admin@topcloud.co';
   const rawPassword = 'admin1234'; // default password
-  const passwordHash = await bcrypt.hash(rawPassword, 10);
+  const passwordHash = await hash(rawPassword, saltRounds);
 
   const user = await prisma.user.upsert({
     where: { email },
@@ -100,12 +102,12 @@ async function main() {
       email,
       fullName: 'Super Admin',
       passwordHash,
-      providers: {
-        create: {
-          provider: AuthProvider.EMAIL,
-          providerUid: email,
-        },
-      },
+      // providers: {
+      //   create: {
+      //     provider: AuthProvider.EMAIL,
+      //     providerUid: email,
+      //   },
+      // },
     },
   });
   console.log(`✅ User verified: ${email}`);

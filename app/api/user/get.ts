@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-
-import { prisma } from '../../lib/db/client';
+import { prisma } from '@/app/lib/db/client';
+import { handleApiError } from '@/app/lib/utils/error-handler';
 
 export async function getUser() {
   try {
@@ -24,13 +24,16 @@ export async function getUser() {
         // Fetch Platform Staff data (position in admin system)
         platformStaffs: {
           where: { isActive: true }, // Only take active records
-          include: {
+          select: {
             role: {
-              include: {
+              select: {
+                name: true,
                 // Fetch Permission through junction table
                 permissions: {
-                  include: {
-                    permission: true, // Get actual Permission data (slug)
+                  select: {
+                    permission: {
+                      select: { slug: true },
+                    },
                   },
                 },
               },
@@ -68,11 +71,7 @@ export async function getUser() {
 
     return NextResponse.json(responseData);
   } catch (error) {
-    console.error('API Error:', error);
-    return NextResponse.json(
-      { error: 'Internal Server Error' },
-      { status: 500 },
-    );
+    return handleApiError(error);
   }
 }
 

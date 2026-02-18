@@ -14,7 +14,7 @@ export function handleApiError(error: unknown) {
     return NextResponse.json(
       {
         error: 'Validation Error',
-        details: z.flattenError(error),
+        details: z.treeifyError(error),
       },
       { status: 400 },
     );
@@ -29,8 +29,8 @@ export function handleApiError(error: unknown) {
 
     switch (errorCode) {
       // ------------------------------------------------
-      // 🟡 P2002: Unique Constraint Violation (ข้อมูลซ้ำ)
-      // เช่น: Email ซ้ำ, Slug ซ้ำ
+      // 🟡 P2002: Unique Constraint Violation (Duplicate data)
+      // e.g., Duplicate email, slug
       // ------------------------------------------------
       case 'P2002':
         const target = Array.isArray(meta?.target)
@@ -62,7 +62,7 @@ export function handleApiError(error: unknown) {
 
       // ------------------------------------------------
       // 🟡 P2003: Foreign Key Constraint Failed 
-      // เช่น: ลบ User ไม่ได้เพราะมี Order ค้างอยู่, ใส่ business_id ที่ไม่มีจริง
+      // e.g., Cannot delete User due to existing Orders, or invalid business_id
       // ------------------------------------------------
       case 'P2003':
         const fieldName = meta?.field_name || 'unknown field';
