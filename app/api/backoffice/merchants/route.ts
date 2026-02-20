@@ -8,7 +8,101 @@ import {
   createMerchantExistingUserSchema,
   createMerchantNewUserSchema,
 } from '@/app/lib/validators/platform-merchant';
+import { prisma } from '@/app/lib/db/client';
+import { MerchantStatus } from '@/app/generated/prisma/enums';
+import { z } from 'zod';
+import { Prisma } from '@/app/generated/prisma/client';
 
+// 🟢 GET: List All Merchants with Pagination, Search & Status Filter
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+
+    // 1. Setup Schema
+    const statuses = Object.values(MerchantStatus) as [string, ...string[]];
+
+    const querySchema = z.object({
+      status: z.enum(statuses).optional(),
+      search: z.string().optional(),
+      page: z.coerce.number().int().min(1).default(1),
+      limit: z.coerce.number().int().min(1).max(100).default(10),
+    });
+
+    // 2. Validate & Parse
+    const { status, search, page, limit } = querySchema.parse({
+      status: searchParams.get('status') || undefined,
+      search: searchParams.get('search') || undefined,
+      page: searchParams.get('page') || undefined,
+      limit: searchParams.get('limit') || undefined,
+    });
+
+    // 3. Where condition
+    const whereCondition: Prisma.MerchantWhereInput = {
+      deletedAt: null,
+      ...(status && { status: status as MerchantStatus }),
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { taxId: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+    };
+
+    // 4. Query
+    const [total, merchants] = await prisma.$transaction([
+      prisma.merchant.count({ where: whereCondition }),
+      prisma.merchant.findMany({
+        where: whereCondition,
+        take: limit,
+        skip: (page - 1) * limit,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          name: true,
+          taxId: true,
+          logoUrl: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          owner: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              phone: true,
+            },
+          },
+          branches: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              isActive: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    // 5. Response with Meta
+    const totalPages = Math.ceil(total / limit);
+
+    return NextResponse.json({
+      data: merchants,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+// 🟢 POST: Create New Merchant
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();

@@ -42,6 +42,17 @@ export const createMerchantExistingUserSchema = merchantBaseSchema.extend({
   userId: z.uuid("Invalid User ID format"),
 });
 
-
 export type CreateMerchantNewUserInput = z.infer<typeof createMerchantNewUserSchema>;
 export type CreateMerchantExistingUserInput = z.infer<typeof createMerchantExistingUserSchema>;
+
+// ==================================================
+// 3. Schema for [Update Merchant] (PATCH)
+// ==================================================
+export const updateMerchantSchema = z.object({
+  name: z.string().min(1, 'Merchant name is required').optional(),
+  taxId: z.string().optional(),
+  logoUrl: z.string().url('Invalid URL format').optional().nullable(),
+  status: z.enum(merchantStatuses, "Status must be 'ACTIVE', 'SUSPENDED', or 'PENDING'").optional(),
+});
+
+export type UpdateMerchantInput = z.infer<typeof updateMerchantSchema>;
