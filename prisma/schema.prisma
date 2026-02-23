@@ -41,7 +41,9 @@ model User {
   providers      UserProvider[]
   platformStaffs PlatformStaff[]
   // shopStaffs     ShopStaff[]
-  ownedMerchants Merchant[]      @relation("MerchantOwner")
+  ownedMerchants Merchant[]       @relation("MerchantOwner")
+  branchStaffs   BranchStaff[]
+  branchCustomers BranchCustomer[]
 
   @@map("users")
 }
@@ -102,6 +104,7 @@ model Permission {
 
   // Relationships 
   platformRoles PlatformRolePermission[]
+  branchRoles   BranchRolePermission[]
   // shopRoles     ShopRolePermission[]
 
   @@index([scope])
@@ -122,7 +125,7 @@ model PlatformRolePermission {
 }
 
 // ==========================================
-// Merchants & Branches
+// Merchants 
 // ==========================================
 
 enum MerchantStatus {
@@ -143,12 +146,17 @@ model Merchant {
   deletedAt   DateTime?      @map("deleted_at")
 
   // 🔗 Relationships
-  owner    User     @relation("MerchantOwner", fields: [ownerUserId], references: [id])
-  branches Branch[]
+  owner        User          @relation("MerchantOwner", fields: [ownerUserId], references: [id])
+  branches     Branch[]
+  branchRoles  BranchRole[]
+  branchStaffs BranchStaff[]
 
   @@map("merchants")
 }
 
+// ==========================================
+// Branch 
+// ==========================================
 model Branch {
   id              String   @id @default(uuid()) @db.Uuid
   merchantId      String   @map("merchant_id") @db.Uuid // FK to Merchant
@@ -161,9 +169,87 @@ model Branch {
   updatedAt       DateTime @updatedAt @map("updated_at")
 
   // Relationships
-  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchant       Merchant         @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  staffs         BranchStaff[]
+  customers      BranchCustomer[]
+  branchRoles    BranchRole[]
 
   @@unique([merchantId, code])
   @@index([merchantId])
   @@map("branches")
+}
+
+// ==========================================
+// BRANCH STAFF MANAGEMENT
+// ==========================================
+model BranchRole {
+  id         Int      @id @default(autoincrement())
+  merchantId String   @map("merchant_id") @db.Uuid
+  name       String
+  level      Int      @default(0)
+  isCustom   Boolean  @default(false) @map("is_custom")
+
+  // Relationships
+  merchant    Merchant              @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  branch      Branch?               @relation(fields: [branchId], references: [id])
+  branchId    String?               @map("branch_id") @db.Uuid
+  staffs      BranchStaff[]
+  permissions BranchRolePermission[]
+
+  @@map("branch_roles")
+}
+
+model BranchStaff {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  merchantId   String    @map("merchant_id") @db.Uuid
+  branchId     String    @map("branch_id") @db.Uuid
+  branchRoleId Int       @map("branch_role_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  hiredDate    DateTime? @map("hired_date") @db.Date
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  // Relationships
+  user       User       @relation(fields: [userId], references: [id])
+  merchant   Merchant   @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  branch     Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  branchRole BranchRole @relation(fields: [branchRoleId], references: [id])
+
+  @@index([userId])
+  @@index([branchId])
+  @@index([merchantId])
+  @@map("branch_staffs")
+}
+
+model BranchRolePermission {
+  branchRoleId Int @map("branch_role_id")
+  permissionId Int @map("permission_id")
+
+  // Relationships
+  branchRole BranchRole @relation(fields: [branchRoleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([branchRoleId, permissionId])
+  @@map("branch_role_permissions")
+}
+
+// ==========================================
+// CUSTOMER RELATION
+// ==========================================
+model BranchCustomer {
+  id        String    @id @default(uuid()) @db.Uuid
+  branchId  String    @map("branch_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  lastVisit DateTime? @map("last_visit")
+  notes     String?   @db.Text
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  // Relationships
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([branchId, userId])
+  @@index([branchId])
+  @@index([userId])
+  @@map("branch_customers")
 }
