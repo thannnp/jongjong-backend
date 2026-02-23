@@ -33,8 +33,9 @@ model User {
   fullName     String?  @map("full_name")
   avatarUrl    String?  @map("avatar_url")
   phone        String?  @unique @map("phone")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
 
   // Relationships
   providers      UserProvider[]
@@ -92,7 +93,6 @@ model PlatformStaff {
 // ==========================================
 // PERMISSIONS
 // ==========================================
-
 model Permission {
   id          Int             @id @default(autoincrement())
   scope       PermissionScope // 'PLATFORM' | 'SHOP'
