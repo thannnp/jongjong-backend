@@ -2,12 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/app/lib/utils/jwt';
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-
-  // Allow login endpoint without token
-  if (pathname === '/api/backoffice/login') {
-    return NextResponse.next();
-  }
 
   const authorizationHeader = request.headers.get('authorization');
 
