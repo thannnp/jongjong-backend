@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError } from '@/app/lib/utils/error-handler';
+import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
 import { updateUserSchema } from '@/app/lib/validators/user';
 import { z } from 'zod';
 import { Prisma } from '@/app/generated/prisma/client';
@@ -49,14 +49,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!user) {
-      return NextResponse.json(
-        {
-          error: 'User not found',
-          message: 'The requested user does not exist.',
-          code: 404,
-        },
-        { status: 404 },
-      );
+      return createErrorResponse(404, 'NOT_FOUND', 'The requested user does not exist.');
     }
 
     return NextResponse.json(user);

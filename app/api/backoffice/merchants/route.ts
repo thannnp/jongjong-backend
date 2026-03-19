@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { handleApiError } from '@/app/lib/utils/error-handler';
+import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
 import {
   createMerchantWithExistingUser,
   createMerchantWithNewUser,
@@ -132,24 +132,10 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     // Handle Known Errors
     if (error instanceof Error && error.message === 'USER_ALREADY_EXISTS') {
-      return NextResponse.json(
-         {
-          error: 'User Already Exists',
-          message: 'A (email or phone) is already associated with an existing user.',
-          code: 409,
-        },
-        { status: 409 },
-      );
+      return createErrorResponse(409, 'USER_ALREADY_EXISTS', 'A (email or phone) is already associated with an existing user.');
     }
     if (error instanceof Error && error.message === 'USER_NOT_FOUND') {
-      return NextResponse.json(
-        {
-          error: 'User Not Found',
-          message: 'The specified user does not exist.',
-          code: 404,
-        },
-        { status: 404 },
-      );
+      return createErrorResponse(404, 'USER_NOT_FOUND', 'The specified user does not exist.');
     }
 
     return handleApiError(error);

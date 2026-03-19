@@ -15,6 +15,12 @@ const userSelect = {
   phone: true,
   createdAt: true,
   updatedAt: true,
+  platformStaffs: {
+    select: {
+      role: true,
+    },
+  },
+  ownedMerchants: true
 } satisfies Prisma.UserSelect;
 
 // 🟢 GET: List All Users with Pagination & Search
@@ -24,19 +30,26 @@ export async function GET(request: NextRequest) {
 
     const querySchema = z.object({
       search: z.string().optional(),
-      isMerchantOwner: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
-      isPlatformStaff: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+      isMerchantOwner: z
+        .enum(['true', 'false'])
+        .transform((v) => v === 'true')
+        .optional(),
+      isPlatformStaff: z
+        .enum(['true', 'false'])
+        .transform((v) => v === 'true')
+        .optional(),
       page: z.coerce.number().int().min(1).default(1),
       limit: z.coerce.number().int().min(1).max(100).default(10),
     });
 
-    const { search, isMerchantOwner, isPlatformStaff, page, limit } = querySchema.parse({
-      search: searchParams.get('search') || undefined,
-      isMerchantOwner: searchParams.get('isMerchantOwner') || undefined,
-      isPlatformStaff: searchParams.get('isPlatformStaff') || undefined,
-      page: searchParams.get('page') || undefined,
-      limit: searchParams.get('limit') || undefined,
-    });
+    const { search, isMerchantOwner, isPlatformStaff, page, limit } =
+      querySchema.parse({
+        search: searchParams.get('search') || undefined,
+        isMerchantOwner: searchParams.get('isMerchantOwner') || undefined,
+        isPlatformStaff: searchParams.get('isPlatformStaff') || undefined,
+        page: searchParams.get('page') || undefined,
+        limit: searchParams.get('limit') || undefined,
+      });
 
     const whereCondition: Prisma.UserWhereInput = {
       deletedAt: null,
@@ -114,7 +127,10 @@ export async function POST(request: NextRequest) {
       });
 
       // 2. Assign Platform Roles (if provided)
-      if (validatedData.platformRoleIds && validatedData.platformRoleIds.length > 0) {
+      if (
+        validatedData.platformRoleIds &&
+        validatedData.platformRoleIds.length > 0
+      ) {
         await tx.platformStaff.createMany({
           data: validatedData.platformRoleIds.map((roleId) => ({
             userId: user.id,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError } from '@/app/lib/utils/error-handler';
+import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
 import { signToken } from '@/app/lib/utils/jwt';
 import { compare } from 'bcrypt';
 import { z } from 'zod';
@@ -36,20 +36,14 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user || !user.passwordHash) {
-      return NextResponse.json(
-        { error: 'Invalid credentials', message: 'Email or password is incorrect.' },
-        { status: 401 },
-      );
+      return createErrorResponse(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
     }
 
     // 2. Verify password
     const isPasswordValid = await compare(password, user.passwordHash);
 
     if (!isPasswordValid) {
-      return NextResponse.json(
-        { error: 'Invalid credentials', message: 'Email or password is incorrect.' },
-        { status: 401 },
-      );
+      return createErrorResponse(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
     }
 
     // 3. Sign JWT
