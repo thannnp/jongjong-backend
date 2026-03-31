@@ -27,22 +27,22 @@ enum PermissionScope {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String?  @unique
-  passwordHash String?  @map("password_hash")
-  fullName     String?  @map("full_name")
-  avatarUrl    String?  @map("avatar_url")
-  phone        String?  @unique @map("phone")
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String?   @unique
+  passwordHash String?   @map("password_hash")
+  fullName     String?   @map("full_name")
+  avatarUrl    String?   @map("avatar_url")
+  phone        String?   @unique @map("phone")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
   // Relationships
-  providers      UserProvider[]
-  platformStaffs PlatformStaff[]
+  providers       UserProvider[]
+  platformStaffs  PlatformStaff[]
   // shopStaffs     ShopStaff[]
-  ownedMerchants Merchant[]       @relation("MerchantOwner")
-  branchStaffs   BranchStaff[]
+  ownedMerchants  Merchant[]       @relation("MerchantOwner")
+  branchStaffs    BranchStaff[]
   branchCustomers BranchCustomer[]
 
   @@map("users")
@@ -68,7 +68,7 @@ model UserProvider {
 // PLATFORM ADMIN
 // ==========================================
 model PlatformRole {
-  id          Int      @id @default(autoincrement())
+  id          Int     @id @default(autoincrement())
   name        String
   description String?
 
@@ -169,7 +169,7 @@ model Branch {
   updatedAt       DateTime @updatedAt @map("updated_at")
 
   // Relationships
-  merchant          Merchant                @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchant          Merchant                 @relation(fields: [merchantId], references: [id], onDelete: Cascade)
   staffs            BranchStaff[]
   customers         BranchCustomer[]
   branchRoles       BranchRole[]
@@ -188,16 +188,16 @@ model Branch {
 // BRANCH STAFF MANAGEMENT
 // ==========================================
 model BranchRole {
-  id         Int      @id @default(autoincrement())
-  merchantId String   @map("merchant_id") @db.Uuid
+  id         Int     @id @default(autoincrement())
+  merchantId String  @map("merchant_id") @db.Uuid
   name       String
-  level      Int      @default(0)
-  isCustom   Boolean  @default(false) @map("is_custom")
+  level      Int     @default(0)
+  isCustom   Boolean @default(false) @map("is_custom")
 
   // Relationships
-  merchant    Merchant              @relation(fields: [merchantId], references: [id], onDelete: Cascade)
-  branch      Branch?               @relation(fields: [branchId], references: [id])
-  branchId    String?               @map("branch_id") @db.Uuid
+  merchant    Merchant               @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  branch      Branch?                @relation(fields: [branchId], references: [id])
+  branchId    String?                @map("branch_id") @db.Uuid
   staffs      BranchStaff[]
   permissions BranchRolePermission[]
 
@@ -242,15 +242,15 @@ model BranchRolePermission {
 // SCHEDULE & TIME MANAGEMENT
 // ==========================================
 model BranchSchedule {
-  id              String   @id @default(uuid()) @db.Uuid
-  branchId        String   @map("branch_id") @db.Uuid
-  dayOfWeek       Int      @map("day_of_week") // 0=Monday ... 6=Sunday
-  openTime        DateTime @map("open_time") @db.Time()
-  closeTime       DateTime @map("close_time") @db.Time()
+  id              String    @id @default(uuid()) @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  dayOfWeek       Int       @map("day_of_week") // 0=Monday ... 6=Sunday
+  openTime        DateTime  @map("open_time") @db.Time()
+  closeTime       DateTime  @map("close_time") @db.Time()
   lastBookingTime DateTime? @map("last_booking_time") @db.Time()
-  isClosed        Boolean  @default(false) @map("is_closed")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  isClosed        Boolean   @default(false) @map("is_closed")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   // Relationships
   branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -264,7 +264,7 @@ model BranchScheduleOverride {
   id              String    @id @default(uuid()) @db.Uuid
   branchId        String    @map("branch_id") @db.Uuid
   overrideDate    DateTime  @map("override_date") @db.Date
-  label           String?   // e.g. "สงกรานต์", "วันปีใหม่"
+  label           String? // e.g. "สงกรานต์", "วันปีใหม่"
   openTime        DateTime? @map("open_time") @db.Time()
   closeTime       DateTime? @map("close_time") @db.Time()
   lastBookingTime DateTime? @map("last_booking_time") @db.Time()
@@ -286,7 +286,6 @@ model BranchBookingSetting {
   minAdvanceDays      Int      @default(0) @map("min_advance_days")
   maxAdvanceDays      Int      @default(30) @map("max_advance_days")
   maxBookingPerSlot   Int?     @map("max_booking_per_slot")
-  autoConfirm         Boolean  @default(false) @map("auto_confirm")
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @updatedAt @map("updated_at")
 
@@ -299,21 +298,49 @@ model BranchBookingSetting {
 // ==========================================
 // BOOKING TYPE & SEAT TYPE
 // ==========================================
+
+// โมเดลการจอง: FREE = ไม่มีค่าใช้จ่าย, BOOKING_FEE = ค่าธรรมเนียม, DEPOSIT = มัดจำ
+enum BookingModelType {
+  FREE
+  BOOKING_FEE
+  DEPOSIT
+}
+
+// นโยบายค่าธรรมเนียม: DEDUCTIBLE = หักจากบิล, NON_REFUNDABLE = ไม่คืน
+enum FeePolicy {
+  DEDUCTIBLE
+  NON_REFUNDABLE
+}
+
+// วิธีคำนวณมัดจำ: FIXED_AMOUNT = จำนวนเงินคงที่, PERCENT = เปอร์เซ็นต์ของยอดขั้นต่ำ
+enum DepositCalcType {
+  FIXED_AMOUNT
+  PERCENT
+}
+
 model BookingType {
-  id                 String   @id @default(uuid()) @db.Uuid
-  branchId           String   @map("branch_id") @db.Uuid
-  name               String
-  type               String   // free | booking_fee | deposit
-  feeAmount          Decimal? @map("fee_amount") @db.Decimal(10, 2)
-  depositAmount      Decimal? @map("deposit_amount") @db.Decimal(10, 2)
-  depositPercent     Decimal? @map("deposit_percent") @db.Decimal(5, 2)
-  cancellationPolicy String?  @map("cancellation_policy") @db.Text
-  freeCancelHours    Int?     @map("free_cancel_hours")
-  cancelFeePercent   Decimal? @map("cancel_fee_percent") @db.Decimal(5, 2)
-  refundRules        String?  @map("refund_rules") @db.Text
-  isActive           Boolean  @default(true) @map("is_active")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  id               String           @id @default(uuid()) @db.Uuid
+  branchId         String           @map("branch_id") @db.Uuid
+  name             String
+  type             BookingModelType
+
+  // ── Model 2: Booking Fee ──────────────────────
+  defaultFeeAmount Decimal?         @map("default_fee_amount") @db.Decimal(10, 2)
+  feePolicy        FeePolicy?       @map("fee_policy")
+
+  // ── Model 3: Deposit ──────────────────────────
+  depositCalcType      DepositCalcType? @map("deposit_calc_type")
+  defaultDepositAmount Decimal?         @map("default_deposit_amount") @db.Decimal(10, 2)
+  defaultDepositPercent Decimal?        @map("default_deposit_percent") @db.Decimal(5, 2)
+
+  // ── Cancellation & Refund (Model 2 & 3) ───────
+  freeCancelHours  Int?             @map("free_cancel_hours")
+  cancelFeePercent Decimal?         @map("cancel_fee_percent") @db.Decimal(5, 2)
+  refundPolicy     String?          @map("refund_policy") @db.Text
+
+  isActive         Boolean          @default(true) @map("is_active")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
 
   // Relationships
   branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -331,6 +358,13 @@ model SeatType {
   minCapacity   Int      @map("min_capacity")
   maxCapacity   Int      @map("max_capacity")
   totalTables   Int      @map("total_tables")
+
+  // ── Per-seat-type pricing overrides (null = ใช้ค่า default จาก BookingType) ──
+  feeAmount      Decimal? @map("fee_amount") @db.Decimal(10, 2)
+  depositAmount  Decimal? @map("deposit_amount") @db.Decimal(10, 2)
+  depositPercent Decimal? @map("deposit_percent") @db.Decimal(5, 2)
+  minimumSpend   Decimal? @map("minimum_spend") @db.Decimal(10, 2)
+
   status        String   @default("active")
   sortOrder     Int      @default(0) @map("sort_order")
   createdAt     DateTime @default(now()) @map("created_at")

@@ -215,7 +215,6 @@ async function main() {
       minAdvanceDays: 0,
       maxAdvanceDays: 30,
       maxBookingPerSlot: 5,
-      autoConfirm: false,
     },
     create: {
       branchId: branch.id,
@@ -223,7 +222,6 @@ async function main() {
       minAdvanceDays: 0,
       maxAdvanceDays: 30,
       maxBookingPerSlot: 5,
-      autoConfirm: false,
     },
   });
 

@@ -69,7 +69,6 @@ export async function PUT(request: NextRequest, ctx: RouteContext) {
         minAdvanceDays: validatedData.minAdvanceDays,
         maxAdvanceDays: validatedData.maxAdvanceDays,
         maxBookingPerSlot: validatedData.maxBookingPerSlot ?? null,
-        autoConfirm: validatedData.autoConfirm,
       },
       create: {
         branchId,
@@ -77,7 +76,6 @@ export async function PUT(request: NextRequest, ctx: RouteContext) {
         minAdvanceDays: validatedData.minAdvanceDays,
         maxAdvanceDays: validatedData.maxAdvanceDays,
         maxBookingPerSlot: validatedData.maxBookingPerSlot ?? null,
-        autoConfirm: validatedData.autoConfirm,
       },
     });
 
@@ -128,9 +126,6 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     }
     if (validatedData.maxBookingPerSlot !== undefined) {
       updateData.maxBookingPerSlot = validatedData.maxBookingPerSlot;
-    }
-    if (validatedData.autoConfirm !== undefined) {
-      updateData.autoConfirm = validatedData.autoConfirm;
     }
 
     const updatedSetting = await prisma.branchBookingSetting.update({

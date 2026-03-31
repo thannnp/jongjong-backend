@@ -8,7 +8,6 @@ export const upsertBranchBookingSettingSchema = z.object({
   minAdvanceDays: z.number().int().min(0).default(0),
   maxAdvanceDays: z.number().int().min(1).max(365).default(30),
   maxBookingPerSlot: z.number().int().min(1).optional().nullable(),
-  autoConfirm: z.boolean().default(false),
 });
 
 // ==================================================
@@ -19,7 +18,6 @@ export const updateBranchBookingSettingSchema = z.object({
   minAdvanceDays: z.number().int().min(0).optional(),
   maxAdvanceDays: z.number().int().min(1).max(365).optional(),
   maxBookingPerSlot: z.number().int().min(1).optional().nullable(),
-  autoConfirm: z.boolean().optional(),
 });
 
 export type UpsertBranchBookingSettingInput = z.infer<typeof upsertBranchBookingSettingSchema>;
