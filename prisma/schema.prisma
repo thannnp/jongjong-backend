@@ -306,10 +306,10 @@ enum BookingModelType {
   DEPOSIT
 }
 
-// นโยบายค่าธรรมเนียม: DEDUCTIBLE = หักจากบิล, NON_REFUNDABLE = ไม่คืน
+// นโยบายค่าธรรมเนียม: DEDUCT_FROM_BILL = หักจากบิล, ADDITIONAL_FEE = ค่าใช้จ่ายเพิ่มเติม
 enum FeePolicy {
-  DEDUCTIBLE
-  NON_REFUNDABLE
+  DEDUCT_FROM_BILL
+  ADDITIONAL_FEE
 }
 
 // วิธีคำนวณมัดจำ: FIXED_AMOUNT = จำนวนเงินคงที่, PERCENT = เปอร์เซ็นต์ของยอดขั้นต่ำ
@@ -333,7 +333,8 @@ model BookingType {
   defaultDepositAmount Decimal?         @map("default_deposit_amount") @db.Decimal(10, 2)
   defaultDepositPercent Decimal?        @map("default_deposit_percent") @db.Decimal(5, 2)
 
-  // ── Cancellation & Refund (Model 2 & 3) ───────
+  // ── Refund & Cancellation (Model 2 & 3) ────────
+  isRefundable     Boolean          @default(false) @map("is_refundable")
   freeCancelHours  Int?             @map("free_cancel_hours")
   cancelFeePercent Decimal?         @map("cancel_fee_percent") @db.Decimal(5, 2)
   refundPolicy     String?          @map("refund_policy") @db.Text
@@ -359,14 +360,13 @@ model SeatType {
   maxCapacity   Int      @map("max_capacity")
   totalTables   Int      @map("total_tables")
 
-  // ── Per-seat-type pricing overrides (null = ใช้ค่า default จาก BookingType) ──
+  // ── Per-seat-type pricing overrides (null = ใช้ค่า default จาก BookingType) 
   feeAmount      Decimal? @map("fee_amount") @db.Decimal(10, 2)
   depositAmount  Decimal? @map("deposit_amount") @db.Decimal(10, 2)
   depositPercent Decimal? @map("deposit_percent") @db.Decimal(5, 2)
   minimumSpend   Decimal? @map("minimum_spend") @db.Decimal(10, 2)
 
   status        String   @default("active")
-  sortOrder     Int      @default(0) @map("sort_order")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
