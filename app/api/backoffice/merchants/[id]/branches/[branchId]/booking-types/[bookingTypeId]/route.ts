@@ -29,7 +29,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     const bookingType = await prisma.bookingType.findUnique({
       where: { id: bookingTypeId, branchId },
       include: {
-        seatTypes: {
+        seatings: {
           select: {
             id: true,
             name: true,

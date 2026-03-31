@@ -177,7 +177,7 @@ model Branch {
   scheduleOverrides BranchScheduleOverride[]
   bookingSetting    BranchBookingSetting?
   bookingTypes      BookingType[]
-  seatTypes         SeatType[]
+  seatings          Seating[]
 
   @@unique([merchantId, code])
   @@index([merchantId])
@@ -296,7 +296,7 @@ model BranchBookingSetting {
 }
 
 // ==========================================
-// BOOKING TYPE & SEAT TYPE
+// BOOKING TYPE & SEATING
 // ==========================================
 
 // โมเดลการจอง: FREE = ไม่มีค่าใช้จ่าย, BOOKING_FEE = ค่าธรรมเนียม, DEPOSIT = มัดจำ
@@ -345,13 +345,13 @@ model BookingType {
 
   // Relationships
   branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  seatTypes SeatType[]
+  seatings Seating[]
 
   @@index([branchId])
   @@map("booking_types")
 }
 
-model SeatType {
+model Seating {
   id            String   @id @default(uuid()) @db.Uuid
   branchId      String   @map("branch_id") @db.Uuid
   bookingTypeId String   @map("booking_type_id") @db.Uuid
@@ -360,7 +360,7 @@ model SeatType {
   maxCapacity   Int      @map("max_capacity")
   totalTables   Int      @map("total_tables")
 
-  // ── Per-seat-type pricing overrides (null = ใช้ค่า default จาก BookingType) 
+  // ── Per-seating pricing overrides (null = Use default from BookingType) 
   feeAmount      Decimal? @map("fee_amount") @db.Decimal(10, 2)
   depositAmount  Decimal? @map("deposit_amount") @db.Decimal(10, 2)
   depositPercent Decimal? @map("deposit_percent") @db.Decimal(5, 2)
@@ -371,27 +371,27 @@ model SeatType {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   // Relationships
-  branch      Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  bookingType BookingType     @relation(fields: [bookingTypeId], references: [id])
-  images      SeatTypeImage[]
+  branch      Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  bookingType BookingType    @relation(fields: [bookingTypeId], references: [id])
+  images      SeatingImage[]
 
   @@index([branchId])
   @@index([bookingTypeId])
-  @@map("seat_types")
+  @@map("seatings")
 }
 
-model SeatTypeImage {
-  id         String   @id @default(uuid()) @db.Uuid
-  seatTypeId String   @map("seat_type_id") @db.Uuid
-  imageUrl   String   @map("image_url")
-  sortOrder  Int      @default(0) @map("sort_order")
-  createdAt  DateTime @default(now()) @map("created_at")
+model SeatingImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  seatingId String   @map("seating_id") @db.Uuid
+  imageUrl  String   @map("image_url")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
 
   // Relationships
-  seatType SeatType @relation(fields: [seatTypeId], references: [id], onDelete: Cascade)
+  seating Seating @relation(fields: [seatingId], references: [id], onDelete: Cascade)
 
-  @@index([seatTypeId])
-  @@map("seat_type_images")
+  @@index([seatingId])
+  @@map("seating_images")
 }
 
 // ==========================================

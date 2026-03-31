@@ -22,7 +22,7 @@ async function main() {
     branchSchedule: UpsertDelegate;
     branchScheduleOverride: UpsertDelegate;
     bookingType: FindFirstCreateDelegate;
-    seatType: FindFirstCreateDelegate;
+    seating: FindFirstCreateDelegate;
   };
 
   // ==========================================
@@ -382,38 +382,38 @@ async function main() {
     bookingTypeByKey[bookingType.key] = existingBookingType;
   }
 
-  const seatTypesSeed = [
+  const seatingsSeed = [
     { bookingTypeKey: 'free', name: 'Counter Seat', minCapacity: 1, maxCapacity: 2, totalTables: 8, sortOrder: 1 },
     { bookingTypeKey: 'booking_fee', name: 'Standard Table', minCapacity: 2, maxCapacity: 4, totalTables: 12, sortOrder: 2 },
     { bookingTypeKey: 'deposit', name: 'Private Room', minCapacity: 6, maxCapacity: 12, totalTables: 3, sortOrder: 3 },
   ];
 
-  for (const seatType of seatTypesSeed) {
-    const bookingType = bookingTypeByKey[seatType.bookingTypeKey];
+  for (const seatingData of seatingsSeed) {
+    const bookingType = bookingTypeByKey[seatingData.bookingTypeKey];
     if (!bookingType) {
       continue;
     }
 
-    const existingSeatType = await prismaExt.seatType.findFirst({
+    const existingSeating = await prismaExt.seating.findFirst({
       where: {
         branchId: branch.id,
         bookingTypeId: bookingType.id,
-        name: seatType.name,
+        name: seatingData.name,
       },
       select: { id: true },
     });
 
-    if (!existingSeatType) {
-      await prismaExt.seatType.create({
+    if (!existingSeating) {
+      await prismaExt.seating.create({
         data: {
           branchId: branch.id,
           bookingTypeId: bookingType.id,
-          name: seatType.name,
-          minCapacity: seatType.minCapacity,
-          maxCapacity: seatType.maxCapacity,
-          totalTables: seatType.totalTables,
+          name: seatingData.name,
+          minCapacity: seatingData.minCapacity,
+          maxCapacity: seatingData.maxCapacity,
+          totalTables: seatingData.totalTables,
           status: 'active',
-          sortOrder: seatType.sortOrder,
+          sortOrder: seatingData.sortOrder,
         },
       });
     }

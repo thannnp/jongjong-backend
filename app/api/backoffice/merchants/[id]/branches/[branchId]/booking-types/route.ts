@@ -62,7 +62,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
         skip: (page - 1) * limit,
         orderBy: { createdAt: 'desc' },
         include: {
-          seatTypes: {
+          seatings: {
             select: {
               id: true,
               name: true,
