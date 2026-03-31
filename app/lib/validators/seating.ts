@@ -14,8 +14,6 @@ export const createSeatingSchema = z.object({
   feeAmount: z.number().min(0).optional().nullable(),
   depositAmount: z.number().min(0).optional().nullable(),
   depositPercent: z.number().min(0).max(100).optional().nullable(),
-  minimumSpend: z.number().min(0).optional().nullable(),
-
   status: z.enum(['active', 'inactive']).default('active'),
 }).refine((data) => data.maxCapacity >= data.minCapacity, {
   message: 'maxCapacity must be greater than or equal to minCapacity',
@@ -35,8 +33,6 @@ export const updateSeatingSchema = z.object({
   feeAmount: z.number().min(0).optional().nullable(),
   depositAmount: z.number().min(0).optional().nullable(),
   depositPercent: z.number().min(0).max(100).optional().nullable(),
-  minimumSpend: z.number().min(0).optional().nullable(),
-
   status: z.enum(['active', 'inactive']).optional(),
 });
 

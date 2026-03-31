@@ -39,7 +39,6 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
             feeAmount: true,
             depositAmount: true,
             depositPercent: true,
-            minimumSpend: true,
             status: true,
           },
           orderBy: { createdAt: 'asc' },

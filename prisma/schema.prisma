@@ -364,8 +364,6 @@ model Seating {
   feeAmount      Decimal? @map("fee_amount") @db.Decimal(10, 2)
   depositAmount  Decimal? @map("deposit_amount") @db.Decimal(10, 2)
   depositPercent Decimal? @map("deposit_percent") @db.Decimal(5, 2)
-  minimumSpend   Decimal? @map("minimum_spend") @db.Decimal(10, 2)
-
   status        String   @default("active")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
