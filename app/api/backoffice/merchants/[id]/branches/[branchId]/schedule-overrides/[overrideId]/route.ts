@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import {
   updateBranchScheduleOverrideSchema,
   dateStringToDate,
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!override) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested schedule override does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested schedule override does not exist.');
     }
 
     return NextResponse.json(formatOverride(override));
@@ -76,7 +76,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!existing) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested schedule override does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested schedule override does not exist.');
     }
 
     const body = await request.json();

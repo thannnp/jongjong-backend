@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
 import { updatePlatformRoleSchema } from '@/app/lib/validators/platform-role';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import { z } from 'zod';
 
 // Validate ID (Int)
@@ -30,7 +30,7 @@ export async function GET(
     });
 
     if (!role)
-      return createErrorResponse(404, 'NOT_FOUND', 'Role not found.');
+      throw new ApiError(404, 'NOT_FOUND', 'Role not found.');
 
     const formattedRole = {
       ...role,
@@ -124,7 +124,7 @@ export async function DELETE(
 
     // 2. If the role is currently in use, abort and return the assigned staff count.
     if (staffCount > 0) {
-      return createErrorResponse(
+      throw new ApiError(
         409,
         'ROLE_IN_USE',
         `Cannot delete this role because it is currently assigned to ${staffCount} staff member(s). Please reassign them to another role first.`,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import { createBranchSchema } from '@/app/lib/validators/branch';
 import { z } from 'zod';
 import { Prisma } from '@/app/generated/prisma/client';
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!merchant) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested merchant does not exist.');
+       throw new ApiError(404, 'NOT_FOUND', 'The requested merchant does not exist.');
     }
 
     const whereCondition: Prisma.BranchWhereInput = {
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!merchant) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested merchant does not exist.');
+       throw new ApiError(404, 'NOT_FOUND', 'The requested merchant does not exist.');
     }
 
     const body = await request.json();

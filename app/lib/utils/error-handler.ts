@@ -3,18 +3,6 @@ import { ZodError } from 'zod';
 import { Prisma } from '@/app/generated/prisma/client';
 import { z } from 'zod';
 
-// ==================================================
-// 📦 Standard Error Response Format
-// ==================================================
-/*
-  ทุก error response จะมี format เดียวกัน:
-  {
-    success: false,
-    error:   "MACHINE_READABLE_CODE",
-    message: "Human readable message",
-    details: { ... } | null
-  }
-*/
 
 interface ErrorResponseBody {
   success: false;
@@ -24,7 +12,7 @@ interface ErrorResponseBody {
 }
 
 // ==================================================
-// 🏗️ Helper: สร้าง Error Response ที่ format เดียวกัน
+// Helper:  Error Response format
 // ==================================================
 export function createErrorResponse(
   status: number,
@@ -42,7 +30,7 @@ export function createErrorResponse(
 }
 
 // ==================================================
-// 🚨 Custom ApiError: ใช้ throw ใน route handlers
+// Custom ApiError: ใช้ throw ใน route handlers
 // ==================================================
 export class ApiError extends Error {
   constructor(

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import {
   updateBranchScheduleSchema,
   timeStringToDate,
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!schedule) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested schedule does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested schedule does not exist.');
     }
 
     return NextResponse.json(formatSchedule(schedule));
@@ -74,7 +74,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!existing) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested schedule does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested schedule does not exist.');
     }
 
     const body = await request.json();

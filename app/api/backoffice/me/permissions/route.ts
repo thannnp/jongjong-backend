@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
 import { verifyToken } from '@/app/lib/utils/jwt';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 
 // 🟢 GET: Get permissions of the authenticated user
 export async function GET(request: NextRequest) {
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const token = authHeader?.slice('Bearer '.length).trim();
 
     if (!token) {
-      return createErrorResponse(401, 'UNAUTHORIZED', 'Token is required.');
+      throw new ApiError(401, 'UNAUTHORIZED', 'Token is required.');
     }
 
     const payload = verifyToken(token);
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!user) {
-      return createErrorResponse(404, 'NOT_FOUND', 'User not found.');
+       throw new ApiError(404, 'NOT_FOUND', 'User not found.');
     }
 
     // Flatten: collect unique permission slugs from all roles

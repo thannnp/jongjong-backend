@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import { updateBranchSchema } from '@/app/lib/validators/branch';
 import { z } from 'zod';
 
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!branch) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested branch does not exist.');
+       throw new ApiError(404, 'NOT_FOUND', 'The requested branch does not exist.');
     }
 
     return NextResponse.json(branch);

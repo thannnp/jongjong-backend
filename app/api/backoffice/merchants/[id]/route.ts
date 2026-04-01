@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import { z } from 'zod';
 import { updateMerchantSchema } from '@/app/lib/validators/platform-merchant';
 import { MerchantStatus } from '@/app/generated/prisma/enums';
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!merchant) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested merchant does not exist.');
+       throw new ApiError(404, 'NOT_FOUND', 'The requested merchant does not exist.');
     }
 
     return NextResponse.json(merchant);

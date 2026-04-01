@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import {
   createBranchScheduleSchema,
   bulkUpsertBranchScheduleSchema,
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!branch) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested branch does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested branch does not exist.');
     }
 
     const schedules = await prisma.branchSchedule.findMany({
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!branch) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested branch does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested branch does not exist.');
     }
 
     const body = await request.json();
@@ -120,7 +120,7 @@ export async function PUT(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!branch) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested branch does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested branch does not exist.');
     }
 
     const body = await request.json();

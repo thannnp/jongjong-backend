@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import {
   upsertBranchBookingSettingSchema,
   updateBranchBookingSettingSchema,
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!branch) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested branch does not exist.');
+       throw new ApiError(404, 'NOT_FOUND', 'The requested branch does not exist.');
     }
 
     const setting = await prisma.branchBookingSetting.findUnique({
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!setting) {
-      return createErrorResponse(404, 'NOT_FOUND', 'Booking setting has not been configured for this branch.');
+       throw new ApiError(404, 'NOT_FOUND', 'Booking setting has not been configured for this branch.');
     }
 
     return NextResponse.json(setting);
@@ -56,7 +56,7 @@ export async function PUT(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!branch) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested branch does not exist.');
+       throw new ApiError(404, 'NOT_FOUND', 'The requested branch does not exist.');
     }
 
     const body = await request.json();
@@ -99,7 +99,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!branch) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested branch does not exist.');
+       throw new ApiError(404, 'NOT_FOUND', 'The requested branch does not exist.');
     }
 
     // Verify setting exists
@@ -108,7 +108,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     });
 
     if (!existing) {
-      return createErrorResponse(404, 'NOT_FOUND', 'Booking setting has not been configured for this branch. Use PUT to create it first.');
+       throw new ApiError(404, 'NOT_FOUND', 'Booking setting has not been configured for this branch. Use PUT to create it first.');
     }
 
     const body = await request.json();

@@ -2,7 +2,7 @@ import { NextResponse, NextRequest } from 'next/server';
 import { prisma } from '@/app/lib/db/client';
 import { PermissionScope } from '@/app/generated/prisma/enums';
 import { updatePermissionSchema } from '@/app/lib/validators/permission';
-import { handleApiError, createErrorResponse } from '@/app/lib/utils/error-handler';
+import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
 import { z } from 'zod';
 
 // Helper for Validate ID is number
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, ctx: RouteContextPermission) {
     });
 
     if (!permission) {
-      return createErrorResponse(404, 'NOT_FOUND', 'The requested permission does not exist.');
+      throw new ApiError(404, 'NOT_FOUND', 'The requested permission does not exist.');
     }
 
     return NextResponse.json(permission);
