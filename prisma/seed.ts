@@ -28,23 +28,25 @@ async function main() {
   // ==========================================
   // 1. Create Permissions
   // ==========================================
-  // menu permission (merchant, merchant_owner)
   const permissionsList = [
-    { slug: 'menu.admin', name: 'Access Admin Menu' },
-    { slug: 'menu.merchant_owner', name: 'Access Merchant Owner Menu' },
-    { slug: 'menu.merchant', name: 'Access Merchant Menu' },
-    { slug: 'menu.dashboard', name: 'Access Dashboard' },
+    // PLATFORM scope — admin-level permissions
+    { slug: 'menu.admin', name: 'Access Admin Menu', scope: PermissionScope.PLATFORM },
+    { slug: 'menu.dashboard', name: 'Access Dashboard', scope: PermissionScope.PLATFORM },
+
+    // MERCHANT scope — merchant/branch-level permissions
+    { slug: 'menu.merchant_owner', name: 'Access Merchant Owner Menu', scope: PermissionScope.MERCHANT },
+    { slug: 'menu.merchant', name: 'Access Merchant Menu', scope: PermissionScope.MERCHANT },
   ];
 
   console.log('--- Seeding Permissions ---');
   for (const perm of permissionsList) {
     await prisma.permission.upsert({
       where: { slug: perm.slug },
-      update: {},
+      update: { scope: perm.scope },
       create: {
         slug: perm.slug,
         name: perm.name,
-        scope: PermissionScope.PLATFORM,
+        scope: perm.scope,
         description: `Permission for ${perm.slug}`,
       },
     });
@@ -83,6 +85,7 @@ async function main() {
   const allPermissions = await prisma.permission.findMany({
     where: {
       slug: { in: permissionsList.map((p) => p.slug) },
+      scope: PermissionScope.PLATFORM,
     },
   });
 

@@ -10,13 +10,18 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+type AvailableContext =
+  | { type: 'PLATFORM'; roleId: number; roleName: string }
+  | { type: 'MERCHANT_OWNER'; merchantId: string; merchantName: string; branches: { id: string; name: string; code: string }[] }
+  | { type: 'BRANCH_STAFF'; merchantId: string; branchId: string; branchName: string; branchCode: string; roleId: number; roleName: string };
+
 // 🟢 POST: Login with Email + Password
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { email, password } = loginSchema.parse(body);
 
-    // 1. Find user by email (not soft-deleted)
+    // 1. Find user by email (not soft-deleted) with all role paths
     const user = await prisma.user.findFirst({
       where: { email, deletedAt: null },
       select: {
@@ -26,10 +31,34 @@ export async function POST(request: NextRequest) {
         avatarUrl: true,
         phone: true,
         passwordHash: true,
+        // Admin path
         platformStaffs: {
           where: { isActive: true },
           select: {
             role: { select: { id: true, name: true } },
+          },
+        },
+        // Merchant Owner path
+        ownedMerchants: {
+          where: { deletedAt: null, status: 'ACTIVE' },
+          select: {
+            id: true,
+            name: true,
+            branches: {
+              where: { isActive: true },
+              select: { id: true, name: true, code: true },
+              orderBy: { isDefault: 'desc' },
+            },
+          },
+        },
+        // Branch Staff path
+        branchStaffs: {
+          where: { isActive: true },
+          select: {
+            merchantId: true,
+            branchId: true,
+            branch: { select: { id: true, name: true, code: true } },
+            branchRole: { select: { id: true, name: true } },
           },
         },
       },
@@ -37,8 +66,6 @@ export async function POST(request: NextRequest) {
 
     if (!user || !user.passwordHash) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
-        
-
     }
 
     // 2. Verify password
@@ -48,19 +75,53 @@ export async function POST(request: NextRequest) {
        throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
     }
 
-    // 3. Sign JWT
+    // 3. Build availableContexts
+    const availableContexts: AvailableContext[] = [];
+
+    for (const staff of user.platformStaffs) {
+      availableContexts.push({
+        type: 'PLATFORM',
+        roleId: staff.role.id,
+        roleName: staff.role.name,
+      });
+    }
+
+    for (const merchant of user.ownedMerchants) {
+      availableContexts.push({
+        type: 'MERCHANT_OWNER',
+        merchantId: merchant.id,
+        merchantName: merchant.name,
+        branches: merchant.branches.map((b) => ({
+          id: b.id,
+          name: b.name,
+          code: b.code,
+        })),
+      });
+    }
+
+    for (const staff of user.branchStaffs) {
+      availableContexts.push({
+        type: 'BRANCH_STAFF',
+        merchantId: staff.merchantId,
+        branchId: staff.branchId,
+        branchName: staff.branch.name,
+        branchCode: staff.branch.code,
+        roleId: staff.branchRole.id,
+        roleName: staff.branchRole.name,
+      });
+    }
+
+    // 4. Sign JWT (no ctx yet — user must call /me/switch-context)
     const token = signToken({ sub: user.id, email: user.email });
 
-    // 4. Return token + user info (exclude passwordHash)
+    // 5. Return token + user info + availableContexts
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { passwordHash, platformStaffs, ...userWithoutPassword } = user;
+    const { passwordHash, platformStaffs, ownedMerchants, branchStaffs, ...userInfo } = user;
 
     return NextResponse.json({
       accessToken: token,
-      user: {
-        ...userWithoutPassword,
-        platformRoles: user.platformStaffs.map((s) => s.role),
-      },
+      user: userInfo,
+      availableContexts,
     });
   } catch (error) {
     return handleApiError(error);

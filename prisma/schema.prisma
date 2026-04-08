@@ -23,7 +23,7 @@ enum AuthProvider {
 
 enum PermissionScope {
   PLATFORM
-  SHOP
+  MERCHANT
 }
 
 model User {
@@ -97,7 +97,7 @@ model PlatformStaff {
 // ==========================================
 model Permission {
   id          Int             @id @default(autoincrement())
-  scope       PermissionScope // 'PLATFORM' | 'SHOP'
+  scope       PermissionScope // 'PLATFORM' | 'MERCHANT'
   slug        String          @unique // ex: 'shop.product.create'
   name        String
   description String?
@@ -105,7 +105,7 @@ model Permission {
   // Relationships 
   platformRoles PlatformRolePermission[]
   branchRoles   BranchRolePermission[]
-  // shopRoles     ShopRolePermission[]
+  // merchantRoles     MerchantRolePermission[]
 
   @@index([scope])
   @@map("permissions")

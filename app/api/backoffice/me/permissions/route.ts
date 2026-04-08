@@ -1,67 +1,109 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/app/lib/db/client';
-import { verifyToken } from '@/app/lib/utils/jwt';
-import { handleApiError, ApiError } from '@/app/lib/utils/error-handler';
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/app/lib/db/client";
+import { extractPayload } from "@/app/lib/utils/jwt";
+import { handleApiError, ApiError } from "@/app/lib/utils/error-handler";
 
-// 🟢 GET: Get permissions of the authenticated user
+// 🟢 GET: Get permissions of the authenticated user based on active context
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization');
-    const token = authHeader?.slice('Bearer '.length).trim();
+    const payload = extractPayload(request.headers.get("authorization"));
+    const ctx = payload.ctx;
 
-    if (!token) {
-      throw new ApiError(401, 'UNAUTHORIZED', 'Token is required.');
+    const permissionSlugs = new Set<string>();
+
+    if (!ctx) {
+      throw new ApiError(
+        403,
+        "CONTEXT_REQUIRED",
+        "Please select a context first.",
+      );
     }
 
-    const payload = verifyToken(token);
-
-    // Query user with roles and permissions
-    const user = await prisma.user.findFirst({
-      where: { id: payload.sub, deletedAt: null },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        platformStaffs: {
-          where: { isActive: true },
-          select: {
-            role: {
-              select: {
-                id: true,
-                name: true,
-                permissions: {
-                  select: {
-                    permission: {
-                      select: {
-                        id: true,
-                        slug: true,
-                        name: true,
-                        scope: true,
-                      },
-                    },
-                  },
+    // ── PLATFORM context: permissions from PlatformRole ──
+    if (ctx.type === "PLATFORM") {
+      const staffs = await prisma.platformStaff.findMany({
+        where: { userId: payload.sub, isActive: true },
+        select: {
+          role: {
+            select: {
+              permissions: {
+                select: {
+                  permission: { select: { slug: true } },
                 },
               },
             },
           },
         },
-      },
-    });
+      });
 
-    if (!user) {
-       throw new ApiError(404, 'NOT_FOUND', 'User not found.');
+      for (const staff of staffs) {
+        for (const rp of staff.role.permissions) {
+          permissionSlugs.add(rp.permission.slug);
+        }
+      }
     }
 
-    // Flatten: collect unique permission slugs from all roles
-    const permissionSlugs = new Set<string>();
+    // ── MERCHANT_OWNER context: owner has all MERCHANT-scoped permissions ──
+    if (ctx?.type === "MERCHANT_OWNER") {
+      const merchant = await prisma.merchant.findFirst({
+        where: {
+          id: ctx.merchantId,
+          ownerUserId: payload.sub,
+          deletedAt: null,
+        },
+      });
 
-    for (const staff of user.platformStaffs) {
-      for (const rp of staff.role.permissions) {
+      if (!merchant) {
+        throw new ApiError(403, "FORBIDDEN", "Merchant context is invalid.");
+      }
+
+      // Owner gets all MERCHANT-scoped permissions
+      const merchantPermissions = await prisma.permission.findMany({
+        where: { scope: "MERCHANT" },
+        select: { slug: true },
+      });
+
+      for (const perm of merchantPermissions) {
+        permissionSlugs.add(perm.slug);
+      }
+    }
+
+    // ── BRANCH_STAFF context: permissions from BranchRole ──
+    if (ctx?.type === "BRANCH_STAFF") {
+      const staff = await prisma.branchStaff.findFirst({
+        where: {
+          userId: payload.sub,
+          branchId: ctx.branchId,
+          isActive: true,
+        },
+        select: {
+          branchRole: {
+            select: {
+              permissions: {
+                select: {
+                  permission: { select: { slug: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!staff) {
+        throw new ApiError(
+          403,
+          "FORBIDDEN",
+          "Branch staff context is invalid.",
+        );
+      }
+
+      for (const rp of staff.branchRole.permissions) {
         permissionSlugs.add(rp.permission.slug);
       }
     }
 
     return NextResponse.json({
+      context: ctx?.type ?? null,
       permissions: Array.from(permissionSlugs),
     });
   } catch (error) {
