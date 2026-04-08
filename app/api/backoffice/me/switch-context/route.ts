@@ -69,10 +69,20 @@ export async function POST(request: NextRequest) {
           throw new ApiError(404, 'NOT_FOUND', 'Branch not found in this merchant.');
         }
 
+        const ownerRole = await prisma.platformRole.findFirst({
+          where: { name: 'OWNER', scope: 'MERCHANT' },
+          select: { id: true, name: true },
+        });
+
+        if (!ownerRole) {
+          throw new ApiError(500, 'INTERNAL_ERROR', 'System role OWNER not found.');
+        }
+
         ctx = {
           type: 'MERCHANT_OWNER',
           merchantId: merchant.id,
           branchId: branch.id,
+          roleId: ownerRole.id,
         };
         activeContext = {
           type: 'MERCHANT_OWNER',
@@ -81,6 +91,8 @@ export async function POST(request: NextRequest) {
           branchId: branch.id,
           branchName: branch.name,
           branchCode: branch.code,
+          roleId: ownerRole.id,
+          roleName: ownerRole.name,
         };
         break;
       }

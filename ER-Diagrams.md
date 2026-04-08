@@ -36,6 +36,7 @@ erDiagram
     PLATFORM_ROLES {
         int id PK
         string name
+        string scope "PLATFORM | MERCHANT"
         string description
     }
 

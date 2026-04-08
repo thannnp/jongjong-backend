@@ -68,14 +68,16 @@ model UserProvider {
 // PLATFORM ADMIN
 // ==========================================
 model PlatformRole {
-  id          Int     @id @default(autoincrement())
+  id          Int             @id @default(autoincrement())
   name        String
+  scope       PermissionScope @default(PLATFORM)
   description String?
 
   // Relationships
   staffs      PlatformStaff[]
   permissions PlatformRolePermission[]
 
+  @@unique([name, scope])
   @@map("platform_roles")
 }
 

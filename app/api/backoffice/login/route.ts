@@ -12,7 +12,7 @@ const loginSchema = z.object({
 
 type AvailableContext =
   | { type: 'PLATFORM'; roleId: number; roleName: string }
-  | { type: 'MERCHANT_OWNER'; merchantId: string; merchantName: string; branches: { id: string; name: string; code: string }[] }
+  | { type: 'MERCHANT_OWNER'; merchantId: string; merchantName: string; roleId: number; roleName: string; branches: { id: string; name: string; code: string }[] }
   | { type: 'BRANCH_STAFF'; merchantId: string; branchId: string; branchName: string; branchCode: string; roleId: number; roleName: string };
 
 // 🟢 POST: Login with Email + Password
@@ -86,17 +86,26 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    for (const merchant of user.ownedMerchants) {
-      availableContexts.push({
-        type: 'MERCHANT_OWNER',
-        merchantId: merchant.id,
-        merchantName: merchant.name,
-        branches: merchant.branches.map((b) => ({
-          id: b.id,
-          name: b.name,
-          code: b.code,
-        })),
+    if (user.ownedMerchants.length > 0) {
+      const ownerRole = await prisma.platformRole.findFirst({
+        where: { name: 'OWNER', scope: 'MERCHANT' },
+        select: { id: true, name: true },
       });
+
+      for (const merchant of user.ownedMerchants) {
+        availableContexts.push({
+          type: 'MERCHANT_OWNER',
+          merchantId: merchant.id,
+          merchantName: merchant.name,
+          roleId: ownerRole!.id,
+          roleName: ownerRole!.name,
+          branches: merchant.branches.map((b) => ({
+            id: b.id,
+            name: b.name,
+            code: b.code,
+          })),
+        });
+      }
     }
 
     for (const staff of user.branchStaffs) {

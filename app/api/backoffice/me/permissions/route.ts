@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // ── MERCHANT_OWNER context: owner has all MERCHANT-scoped permissions ──
+    // ── MERCHANT_OWNER context: permissions from PlatformRole (OWNER) ──
     if (ctx?.type === "MERCHANT_OWNER") {
       const merchant = await prisma.merchant.findFirst({
         where: {
@@ -57,14 +57,21 @@ export async function GET(request: NextRequest) {
         throw new ApiError(403, "FORBIDDEN", "Merchant context is invalid.");
       }
 
-      // Owner gets all MERCHANT-scoped permissions
-      const merchantPermissions = await prisma.permission.findMany({
-        where: { scope: "MERCHANT" },
-        select: { slug: true },
+      const ownerRole = await prisma.platformRole.findFirst({
+        where: { name: "OWNER", scope: "MERCHANT" },
+        select: {
+          permissions: {
+            select: {
+              permission: { select: { slug: true } },
+            },
+          },
+        },
       });
 
-      for (const perm of merchantPermissions) {
-        permissionSlugs.add(perm.slug);
+      if (ownerRole) {
+        for (const rp of ownerRole.permissions) {
+          permissionSlugs.add(rp.permission.slug);
+        }
       }
     }
 

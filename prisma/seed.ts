@@ -1,4 +1,4 @@
-import { MerchantStatus, PermissionScope } from '../app/generated/prisma/client';
+import { BookingModelType, MerchantStatus, PermissionScope } from '../app/generated/prisma/client';
 
 import { prisma } from '../app/lib/db/client';
 
@@ -104,6 +104,49 @@ async function main() {
       },
     });
   }
+
+  // ==========================================
+  // 3.5 Create PlatformRole: OWNER (MERCHANT scope)
+  // ==========================================
+  console.log('--- Seeding Role: OWNER (MERCHANT) ---');
+
+  let ownerRole = await prisma.platformRole.findFirst({
+    where: { name: 'OWNER', scope: PermissionScope.MERCHANT },
+  });
+
+  if (!ownerRole) {
+    ownerRole = await prisma.platformRole.create({
+      data: {
+        name: 'OWNER',
+        scope: PermissionScope.MERCHANT,
+        description: 'Merchant Owner with full merchant-level access',
+      },
+    });
+    console.log('✅ Role created: OWNER (MERCHANT)');
+  } else {
+    console.log('ℹ️ Role already exists: OWNER (MERCHANT)');
+  }
+
+  const merchantPermissions = await prisma.permission.findMany({
+    where: { scope: PermissionScope.MERCHANT },
+  });
+
+  for (const perm of merchantPermissions) {
+    await prisma.platformRolePermission.upsert({
+      where: {
+        platformRoleId_permissionId: {
+          platformRoleId: ownerRole.id,
+          permissionId: perm.id,
+        },
+      },
+      update: {},
+      create: {
+        platformRoleId: ownerRole.id,
+        permissionId: perm.id,
+      },
+    });
+  }
+  console.log(`✅ Assigned ${merchantPermissions.length} MERCHANT permissions to OWNER role`);
 
   // ==========================================
   // 4. Create Super_admin User
@@ -313,38 +356,44 @@ async function main() {
     {
       key: 'free',
       name: 'Walk-in / Free Booking',
-      type: 'free',
-      feeAmount: null,
-      depositAmount: null,
-      depositPercent: null,
-      cancellationPolicy: 'Free cancellation any time before slot starts.',
+      type: BookingModelType.FREE,
+      defaultFeeAmount: null,
+      feePolicy: null,
+      depositCalcType: null,
+      defaultDepositAmount: null,
+      defaultDepositPercent: null,
+      isRefundable: false,
       freeCancelHours: null,
       cancelFeePercent: null,
-      refundRules: 'No payment required.',
+      refundPolicy: 'No payment required.',
     },
     {
       key: 'booking_fee',
       name: 'Booking Fee',
-      type: 'booking_fee',
-      feeAmount: '150.00',
-      depositAmount: null,
-      depositPercent: null,
-      cancellationPolicy: 'Free cancellation up to 2 hours before booking time.',
+      type: BookingModelType.BOOKING_FEE,
+      defaultFeeAmount: '150.00',
+      feePolicy: null,
+      depositCalcType: null,
+      defaultDepositAmount: null,
+      defaultDepositPercent: null,
+      isRefundable: true,
       freeCancelHours: 2,
       cancelFeePercent: '100.00',
-      refundRules: 'Booking fee is non-refundable when canceled within 2 hours.',
+      refundPolicy: 'Booking fee is non-refundable when canceled within 2 hours.',
     },
     {
       key: 'deposit',
       name: 'Deposit Required',
-      type: 'deposit',
-      feeAmount: null,
-      depositAmount: '300.00',
-      depositPercent: '30.00',
-      cancellationPolicy: 'Free cancellation up to 24 hours before booking time.',
+      type: BookingModelType.DEPOSIT,
+      defaultFeeAmount: null,
+      feePolicy: null,
+      depositCalcType: null,
+      defaultDepositAmount: '300.00',
+      defaultDepositPercent: '30.00',
+      isRefundable: true,
       freeCancelHours: 24,
       cancelFeePercent: '50.00',
-      refundRules: '50% refund for late cancellation, no-show forfeits deposit.',
+      refundPolicy: '50% refund for late cancellation, no-show forfeits deposit.',
     },
   ];
 
@@ -365,13 +414,15 @@ async function main() {
           branchId: branch.id,
           name: bookingType.name,
           type: bookingType.type,
-          feeAmount: bookingType.feeAmount,
-          depositAmount: bookingType.depositAmount,
-          depositPercent: bookingType.depositPercent,
-          cancellationPolicy: bookingType.cancellationPolicy,
+          defaultFeeAmount: bookingType.defaultFeeAmount,
+          feePolicy: bookingType.feePolicy,
+          depositCalcType: bookingType.depositCalcType,
+          defaultDepositAmount: bookingType.defaultDepositAmount,
+          defaultDepositPercent: bookingType.defaultDepositPercent,
+          isRefundable: bookingType.isRefundable,
           freeCancelHours: bookingType.freeCancelHours,
           cancelFeePercent: bookingType.cancelFeePercent,
-          refundRules: bookingType.refundRules,
+          refundPolicy: bookingType.refundPolicy,
           isActive: true,
         },
         select: { id: true },
@@ -386,9 +437,9 @@ async function main() {
   }
 
   const seatingsSeed = [
-    { bookingTypeKey: 'free', name: 'Counter Seat', minCapacity: 1, maxCapacity: 2, totalTables: 8, sortOrder: 1 },
-    { bookingTypeKey: 'booking_fee', name: 'Standard Table', minCapacity: 2, maxCapacity: 4, totalTables: 12, sortOrder: 2 },
-    { bookingTypeKey: 'deposit', name: 'Private Room', minCapacity: 6, maxCapacity: 12, totalTables: 3, sortOrder: 3 },
+    { bookingTypeKey: 'free', name: 'Counter Seat', minCapacity: 1, maxCapacity: 2, totalTables: 8 },
+    { bookingTypeKey: 'booking_fee', name: 'Standard Table', minCapacity: 2, maxCapacity: 4, totalTables: 12 },
+    { bookingTypeKey: 'deposit', name: 'Private Room', minCapacity: 6, maxCapacity: 12, totalTables: 3 },
   ];
 
   for (const seatingData of seatingsSeed) {
@@ -416,7 +467,6 @@ async function main() {
           maxCapacity: seatingData.maxCapacity,
           totalTables: seatingData.totalTables,
           status: 'active',
-          sortOrder: seatingData.sortOrder,
         },
       });
     }
