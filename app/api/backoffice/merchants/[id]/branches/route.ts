@@ -99,11 +99,20 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
     const body = await request.json();
     const validatedData = createBranchSchema.parse(body);
 
-    const newBranch = await prisma.branch.create({
-      data: {
-        ...validatedData,
-        merchantId,
-      },
+    const newBranch = await prisma.$transaction(async (tx) => {
+      if (validatedData.isDefault) {
+        await tx.branch.updateMany({
+          where: { merchantId, isDefault: true },
+          data: { isDefault: false },
+        });
+      }
+
+      return tx.branch.create({
+        data: {
+          ...validatedData,
+          merchantId,
+        },
+      });
     });
 
     return NextResponse.json(newBranch, { status: 201 });

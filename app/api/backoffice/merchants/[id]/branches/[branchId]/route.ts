@@ -39,9 +39,18 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
     const body = await request.json();
     const validatedData = updateBranchSchema.parse(body);
 
-    const updatedBranch = await prisma.branch.update({
-      where: { id: branchId, merchantId },
-      data: validatedData,
+    const updatedBranch = await prisma.$transaction(async (tx) => {
+      if (validatedData.isDefault) {
+        await tx.branch.updateMany({
+          where: { merchantId, isDefault: true, id: { not: branchId } },
+          data: { isDefault: false },
+        });
+      }
+
+      return tx.branch.update({
+        where: { id: branchId, merchantId },
+        data: validatedData,
+      });
     });
 
     return NextResponse.json(updatedBranch);

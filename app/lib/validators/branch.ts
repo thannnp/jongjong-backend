@@ -8,6 +8,7 @@ export const createBranchSchema = z.object({
   name: z.string().min(1, 'Branch name is required'),
   locationAddress: z.string().optional(),
   phoneContact: z.string().optional(),
+  isDefault: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
 
@@ -19,6 +20,7 @@ export const updateBranchSchema = z.object({
   name: z.string().min(1, 'Branch name is required').optional(),
   locationAddress: z.string().optional().nullable(),
   phoneContact: z.string().optional().nullable(),
+  isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
 
