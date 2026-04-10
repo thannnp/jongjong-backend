@@ -125,11 +125,11 @@ export async function POST(request: NextRequest) {
 
     // 5. Return token + user info + availableContexts
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { passwordHash, platformStaffs, ownedMerchants, branchStaffs, ...userInfo } = user;
+    const { passwordHash, platformStaffs, ownedMerchants, branchStaffs, fullName, ...userInfo } = user;
 
     return NextResponse.json({
       accessToken: token,
-      user: userInfo,
+      user: { ...userInfo, name: fullName },
       availableContexts,
     });
   } catch (error) {

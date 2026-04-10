@@ -13,7 +13,8 @@ export async function POST(request: NextRequest) {
     const input = switchContextSchema.parse(body);
 
     let ctx: JwtContext;
-    let activeContext: Record<string, unknown>;
+    let context: Record<string, unknown>;
+    const permissionSlugs = new Set<string>();
 
     switch (input.type) {
       // ──────────────────────────────────────────────
@@ -22,15 +23,29 @@ export async function POST(request: NextRequest) {
       case 'PLATFORM': {
         const staff = await prisma.platformStaff.findFirst({
           where: { userId: payload.sub, isActive: true },
-          select: { role: { select: { id: true, name: true } } },
+          select: {
+            role: {
+              select: {
+                id: true,
+                name: true,
+                permissions: {
+                  select: { permission: { select: { slug: true } } },
+                },
+              },
+            },
+          },
         });
 
         if (!staff) {
           throw new ApiError(403, 'FORBIDDEN', 'You do not have platform access.');
         }
 
+        for (const rp of staff.role.permissions) {
+          permissionSlugs.add(rp.permission.slug);
+        }
+
         ctx = { type: 'PLATFORM', roleId: staff.role.id };
-        activeContext = {
+        context = {
           type: 'PLATFORM',
           roleId: staff.role.id,
           roleName: staff.role.name,
@@ -71,11 +86,21 @@ export async function POST(request: NextRequest) {
 
         const ownerRole = await prisma.platformRole.findFirst({
           where: { name: 'OWNER', scope: 'MERCHANT' },
-          select: { id: true, name: true },
+          select: {
+            id: true,
+            name: true,
+            permissions: {
+              select: { permission: { select: { slug: true } } },
+            },
+          },
         });
 
         if (!ownerRole) {
           throw new ApiError(500, 'INTERNAL_ERROR', 'System role OWNER not found.');
+        }
+
+        for (const rp of ownerRole.permissions) {
+          permissionSlugs.add(rp.permission.slug);
         }
 
         ctx = {
@@ -84,7 +109,7 @@ export async function POST(request: NextRequest) {
           branchId: branch.id,
           roleId: ownerRole.id,
         };
-        activeContext = {
+        context = {
           type: 'MERCHANT_OWNER',
           merchantId: merchant.id,
           merchantName: merchant.name,
@@ -111,12 +136,24 @@ export async function POST(request: NextRequest) {
             merchantId: true,
             branchId: true,
             branch: { select: { name: true, code: true } },
-            branchRole: { select: { id: true, name: true } },
+            branchRole: {
+              select: {
+                id: true,
+                name: true,
+                permissions: {
+                  select: { permission: { select: { slug: true } } },
+                },
+              },
+            },
           },
         });
 
         if (!staff) {
           throw new ApiError(403, 'FORBIDDEN', 'You are not a staff of this branch.');
+        }
+
+        for (const rp of staff.branchRole.permissions) {
+          permissionSlugs.add(rp.permission.slug);
         }
 
         ctx = {
@@ -125,7 +162,7 @@ export async function POST(request: NextRequest) {
           branchId: staff.branchId,
           roleId: staff.branchRole.id,
         };
-        activeContext = {
+        context = {
           type: 'BRANCH_STAFF',
           merchantId: staff.merchantId,
           branchId: staff.branchId,
@@ -138,6 +175,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Fetch user info
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        avatarUrl: true,
+        phone: true,
+      },
+    });
+
     // Issue new JWT with context embedded
     const accessToken = signToken({
       sub: payload.sub,
@@ -145,7 +194,18 @@ export async function POST(request: NextRequest) {
       ctx,
     });
 
-    return NextResponse.json({ accessToken, activeContext });
+    return NextResponse.json({
+      accessToken,
+      context,
+      permissions: Array.from(permissionSlugs),
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.fullName,
+        avatarUrl: user.avatarUrl,
+        phone: user.phone,
+      },
+    });
   } catch (error) {
     return handleApiError(error);
   }
